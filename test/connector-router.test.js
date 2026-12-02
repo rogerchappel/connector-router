@@ -583,3 +583,10 @@ for (const { name, args, message } of [
     assert.match(result.stderr, /Usage: connector-router <command>/);
   });
 }
+
+test('declared Node engine range includes the supported CI baseline and excludes the prior major', () => {
+  const { engines } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.ok(engines?.node, 'package.json must declare its Node engine range');
+  assert.match(engines.node, /^>=\s*20(?:\.0\.0)?$/);
+  assert.ok(engines.node.includes('20'), 'Node 20 must remain the declared minimum supported major');
+});
