@@ -271,6 +271,15 @@ test('requires valid stored-plan metadata', () => {
   assert.deepEqual(validatePlan(base, catalog), { ok: true, errors: [] });
 });
 test('validates stored plans against catalog', () => { const plan=JSON.parse(fs.readFileSync('fixtures/plans/crm-task-plan.json','utf8')); assert.equal(validatePlan(plan,catalog).ok,true); });
+test('rejects stored plans whose intent does not match the selected catalog action', () => {
+  const plan = JSON.parse(fs.readFileSync('fixtures/plans/crm-task-plan.json', 'utf8'));
+  assert.deepEqual(validatePlan({ ...plan, intent: 'publish a social post' }, catalog), {
+    ok: false, errors: ['plan.intent does not match catalog action']
+  });
+  const generated = planIntent({ intent: 'create CRM task', catalog, fields: { title: 'Follow up' }, maxRisk: 'internal_write' });
+  assert.equal(generated.ok, true);
+  assert.deepEqual(validatePlan(generated.plan, catalog), { ok: true, errors: [] });
+});
 test('requires exact approval flags for stored external plans', () => {
   const base = { id: 'social-plan', intent: 'publish social post', evidence: [{ source: 'social.json', note: 'Matched publish keyword' }], action:{connector:'social',operation:'publish_post',risk:'public_publish',fields:{body:'hello'}} };
   for (const plan of [
@@ -305,7 +314,7 @@ test('rejects malformed stored-plan structure before catalog lookup', () => {
 test('rejects invalid required-field values in stored plans', () => {
   for (const title of [false, null, '', '   ', 0, [], {}]) {
     const plan = {
-      id: 'invalid-field-plan', intent: 'create a task', evidence: [{ source: 'crm.json', note: 'matched create task' }],
+      id: 'invalid-field-plan', intent: 'create a CRM task', evidence: [{ source: 'crm.json', note: 'matched create task' }],
       requiresApproval: false,
       approved: false,
       action: { connector: 'crm', operation: 'create_task', risk: 'internal_write', fields: { title } }

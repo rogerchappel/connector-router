@@ -179,6 +179,9 @@ export function validatePlan(plan, catalog) {
   if (!connector) errors.push('unknown connector');
   if (!action) errors.push('unknown action');
   if (action) {
+    if (isNonEmptyString(plan.intent) && matchingKeywords(plan.intent, action).length === 0) {
+      errors.push('plan.intent does not match catalog action');
+    }
     if (plan.action.risk !== action.risk) errors.push('action risk does not match catalog');
     errors.push(...validateFields(action, plan.action.fields || {}).map(f => 'missing field: ' + f));
     const approvalRequired = ['external_write','public_publish'].includes(action.risk);
